@@ -26,6 +26,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Prepare deployment files
         shell: bash
@@ -89,8 +90,16 @@ jobs:
           fi
 
           release="$RUNNER_TEMP/massagebay-release"
-          received="$RUNNER_TEMP/verified-index.php"
-          lftp --norc <<EOF
+          delta="$RUNNER_TEMP/massagebay-changes"
+          remote_revision=deploy-staging-release.txt
+          previous_file="$RUNNER_TEMP/previous-revision.txt"
+          initial_index="$RUNNER_TEMP/initial-index-on-host.php"
+          received_index="$RUNNER_TEMP/verified-index.php"
+          received_rules="$RUNNER_TEMP/verified.htaccess"
+
+          ftps() {
+            {
+              cat <<EOF
           set cmd:fail-exit true
           set ftp:ssl-force true
           set ftp:ssl-protect-data true
@@ -99,12 +108,67 @@ jobs:
           set net:max-retries 3
           open --user "$FTP_USER" --env-password ftp://ftpupload.net:21
           cd /htdocs
-          set xfer:use-temp-file false
-          put "$release/.htaccess" -o .htaccess
-          set xfer:use-temp-file true
-          set xfer:temp-file-name "deploy-staging-*"
-          mirror --reverse --transfer-all --overwrite --no-perms --no-empty-dirs --parallel=1 --verbose=1 --exclude-glob .htaccess "$release" .
-          get -o "$received" index.php
-          bye
           EOF
-          cmp "$release/index.php" "$received"
+              cat
+              printf 'bye\n'
+            } | lftp --norc
+          }
+
+          if marker_output=$(ftps 2>&1 <<EOF
+          get -o "$previous_file" "$remote_revision"
+          EOF
+          ); then
+            previous=$(cat "$previous_file")
+          else
+            # This commit matches the PHP release installed before GitHub Actions.
+            # Check its entry point before using it to initialize deployment tracking.
+            previous=b89736f5eb3c11a4041027320a74b9b8197a63be
+            printf '%s\n' "$marker_output"
+            ftps <<EOF
+          get -o "$initial_index" index.php
+          EOF
+            git show "$previous:index.php" > "$RUNNER_TEMP/initial-index.php"
+            diff -q --strip-trailing-cr "$RUNNER_TEMP/initial-index.php" "$initial_index"
+          fi
+          if [[ ! "$previous" =~ ^[a-f0-9]{40}$ ]]; then
+            echo "::error::Invalid deployed revision."
+            exit 1
+          fi
+
+          mkdir -p "$delta"
+          git diff --name-only --no-renames -z "$previous" "$GITHUB_SHA" |
+            while IFS= read -r -d '' file; do
+              if [[ -f "$release/$file" ]]; then
+                (cd "$release" && cp --parents -- "$file" "$delta")
+              fi
+            done
+
+          if [[ -f "$delta/.htaccess" ]]; then
+            ftps <<EOF
+          put "$delta/.htaccess" -o .htaccess
+          EOF
+          fi
+
+          upload_changes() {
+            ftps <<EOF
+          set xfer:use-temp-file $1
+          set xfer:temp-file-name "deploy-staging-*"
+          mirror --reverse --transfer-all --overwrite --no-perms --no-empty-dirs --parallel=1 --verbose=1 --exclude-glob .htaccess "$delta" .
+          EOF
+          }
+          if ! upload_changes true; then
+            echo "::warning::InfinityFree refused temporary filenames. Retrying the selected files directly."
+            upload_changes false
+          fi
+
+          ftps <<EOF
+          get -o "$received_index" index.php
+          get -o "$received_rules" .htaccess
+          EOF
+          diff -q --strip-trailing-cr "$release/index.php" "$received_index"
+          diff -q --strip-trailing-cr "$release/.htaccess" "$received_rules"
+
+          printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/new-revision.txt"
+          ftps <<EOF
+          put "$RUNNER_TEMP/new-revision.txt" -o "$remote_revision"
+          EOF
