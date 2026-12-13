@@ -23,82 +23,57 @@ class UserController
 	}
 	function register()
 	{
-		if(isset($_POST["register"])){
-
-			$name = isset($_POST['name']) == true ? $_POST['name'] : "";
-			$email = isset($_POST['email']) == true ? $_POST['email'] : "";
-			$password = $_POST['password'];
-			$cfpassword = $_POST['confirm'];
-
-			$user = User::where(['email', '=', $email])->first();
-			$getemail = count($user);
-			$a=0;
-			if ($getemail == $a) {
-				if($password == $cfpassword && $password != '' && $email != '' && $name != ''){
-				$password = md5($password);
-				$model = new User();
-				$model->insert(compact('name', 'email', 'password'));
-
-
-
-			        	header('location:'.getUrl('form-register?msg= bạn đã đăng kí thánh công'));die;
-
-			}
-				
-				else{
-					header('location:'.getUrl('form-register?msg=Vui lòng kiểm tra lại thông tin nhập!'));die;
-			}
+		$name = trim(is_string($_POST['name'] ?? null) ? $_POST['name'] : '');
+		$email = trim(is_string($_POST['email'] ?? null) ? $_POST['email'] : '');
+		$password = $_POST['password'] ?? null;
+		if ($name === '' || strlen($name) > 255 || strlen($email) > 60 || !filter_var($email, FILTER_VALIDATE_EMAIL)
+			|| !is_string($password) || strlen($password) < 12 || strlen($password) > 72 || str_contains($password, chr(0))
+			|| $password !== ($_POST['confirm'] ?? null)) {
+			failRequest(400, 'Nhập email hợp lệ và mật khẩu từ 12 đến 72 ký tự trùng với ô xác nhận.');
 		}
-		else{
-			    header('location:'.getUrl('form-register?msg=Email đã có người sử dụng'));
-				die;
+		if (User::where(['email', '=', $email])->first()) {
+			failRequest(409, 'Không thể đăng ký với địa chỉ email này.');
 		}
-			}	 		
+		$password = password_hash($password, PASSWORD_DEFAULT);
+		(new User())->insert(compact('name', 'email', 'password') + ['role' => 0, 'avatar' => '', 'phone' => '', 'address' => '']);
+		header('Location: ' . getUrl('form-login'));
 	}
+
 	function formlogin()
 	{
-		include_once ('views/auth/login.php');
+		$standaloneLogin = true;
+		include 'views/auth/login.php';
 	}
+
 	function login()
 	{
-		if(isset($_POST["login"])){
-
-			$email = isset($_POST['email']) == true ? $_POST['email'] : "";
-			$password = md5(isset($_POST['password']) == true ? $_POST['password'] : "");
-			if($email == "" || $password == ""){
-				header('location:'.getUrl('?msg=Email hoặc Password rỗng!'));die;
-			}
-
-			$user = User::where(['email', '=', $email])->first();
-			// var_dump($user);die;
-			$user = $user[0];
-			$emails = $user->email;
-			$passwords = $user->password;
-			if ($email==$emails) {
-
-				if ($password==$passwords) {
-					$_SESSION['user'] = [
-				'id' => $user->id,
-				'email' => $user->email,
-				'avatar' => $user->avatar,
-				'role' => $user->role,
-				'phone' => $user->phone,
-				'address' => $user->address,
-				'name' => $user->name
-				];
-				header('location:'.getUrl('/'));
-
-			}
-			else{
-				header('location:'.getUrl('?msg= Password không đúng!'));die;
-			}
-
-			}
-			else{
-				header('location:'.getUrl('?msg=Email  không đúng!'));die;
-			}
+		$email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+		$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+		$user = User::where(['email', '=', $email])->first()[0] ?? null;
+		if (!$user || !$this->verifyPassword($password, $user->password)) {
+			header('Location: ' . getUrl('form-login?msg=' . rawurlencode('Thông tin đăng nhập chưa đúng.')));
+			return;
 		}
+		if (password_needs_rehash($user->password, PASSWORD_DEFAULT)) {
+			(new User())->update(['id' => $user->id, 'password' => password_hash($password, PASSWORD_DEFAULT)]);
+		}
+		session_regenerate_id(true);
+		$_SESSION['user'] = [
+			'id' => $user->id, 'email' => $user->email, 'avatar' => $user->avatar,
+			'role' => $user->role, 'phone' => $user->phone, 'address' => $user->address, 'name' => $user->name,
+		];
+		header('Location: ' . getUrl(in_array((int) $user->role, [1, 2], true) ? 'Dashboard' : '/'));
 	}
+
+	private function verifyPassword($password, $hash)
+	{
+		if ($password === '' || strlen($password) > 72 || str_contains($password, chr(0))) {
+			return false;
+		}
+		return password_verify($password, $hash)
+			|| (preg_match('/^[a-f0-9]{32}$/D', $hash) && hash_equals($hash, md5($password)));
+	}
+
 	function FormUpdateUser()
 	{
 		$user = $_SESSION['user'];
@@ -117,15 +92,7 @@ class UserController
 		$name = $_POST['name'];
 		$phone = $_POST['phone'];
 		$address = $_POST['address'];
-		$avatar=$_FILES['avatar'];
-		if($avatar['size'] > 0){
-			$ext = pathinfo($avatar['name'], PATHINFO_EXTENSION);
-			$fileName = $author. '-' . uniqid() . '.' . $ext;
-			move_uploaded_file($avatar['tmp_name'], 'public/uploads/'.$fileName);
-			$avatar = 'public/uploads/'.$fileName;
-		}else{
-			$avatar = $_POST['avatarcu'];
-		}
+		$avatar = saveUploadedImage($_FILES['avatar'] ?? null) ?? User::find($id)->avatar;
 		$model = new User();
 		$model->update(compact('id','name', 'phone', 'address', 'avatar'));
 		
@@ -134,15 +101,19 @@ class UserController
 	}
 	function UpRoleMember()
 	{
-		$id = $_GET['id'];
+		$id = $_POST['id'];
 		// print_r($id);die;
 		$member= User::Where(['id', '=', $id])->first();
-		$role=$member[0]->role;
+		$target = $member[0] ?? null;
+		if (!$target) {
+			failRequest(404, 'Không tìm thấy tài khoản.');
+		}
+		$role = (int) $target->role;
 		//  print_r($member[0]);die;
-		if($role == 1 or $role == 2) {
+		if ((int) $_SESSION['user']['role'] !== 2 || $role !== 0) {
 			echo 'member đã là mod không thể up role <br> <li><a style="color: #28a745;" class="dropdown-item" href="Dashboard">Dashboard</a></li>';die;
 		}
-		$id = $_GET['id'];
+		$id = $_POST['id'];
 		$role= $role + 1;
 		$model = new User();
 		$model->update(compact('id', 'role'));
@@ -152,9 +123,13 @@ class UserController
 	}
 	function DowRoleMember()
 	{
-		$id = $_GET['id'];
+		$id = $_POST['id'];
 		$member= User::Where(['id', '=', $id])->first();
-		$role=$member[0]->role;
+		$target = $member[0] ?? null;
+		if (!$target) {
+			failRequest(404, 'Không tìm thấy tài khoản.');
+		}
+		$role = (int) $target->role;
 		if($role == 0) {
 			echo 'member đã là thành viên không thể dow role <br> <li><a style="color: #28a745;" class="dropdown-item" href="Dashboard">Dashboard</a></li>';die;
 		}
@@ -163,7 +138,7 @@ class UserController
 		if($role >= $RoleUser) {
 			echo 'bạn không thể dow role này <br> <li><a style="color: #28a745;" class="dropdown-item" href="Dashboard">Dashboard</a></li>';die;
 		}
-		$id = $_GET['id'];
+		$id = $_POST['id'];
 		$role= $role - 1;
 		$model = new User();
 		$model->update(compact('id', 'role'));
@@ -171,9 +146,13 @@ class UserController
 	}
 	function DeleteMember()
 	{
-		$id = $_GET['id'];
+		$id = $_POST['id'];
 		$member= User::Where(['id', '=', $id])->first();
-		$role=$member[0]->role;
+		$target = $member[0] ?? null;
+		if (!$target) {
+			failRequest(404, 'Không tìm thấy tài khoản.');
+		}
+		$role = (int) $target->role;
 		$user = $_SESSION['user'];
 		$RoleUser=$user['role'];
 		if($role >= $RoleUser) {
@@ -192,26 +171,22 @@ class UserController
 	}
 	function UpdatePass()
 	{
-		$id = $_POST['id'];
-		$password = $_POST['password'];
-		$newpassword = $_POST['newpassword'];
-		$confirm = $_POST['confirm'];
-		$member= User::Where(['id', '=', $id])->first();
-
-		if ($password =='' || $newpassword =='' || $confirm =='') {
-			header('location:'.getUrl('FormUpdatePassUser?msg= Vui Lòng Điền Đủ Dữ Liệu'));die;
+		$id = (int) $_SESSION['user']['id'];
+		$old = $_POST['password'] ?? null;
+		$new = $_POST['newpassword'] ?? null;
+		$member = User::find($id);
+		if (!$member || !is_string($old) || !$this->verifyPassword($old, $member->password)) {
+			failRequest(403, 'Mật khẩu hiện tại chưa đúng.');
 		}
-		$passwordcu= $member[0]->password;
-		if ($passwordcu != md5($password)) {
-			header('location:'.getUrl('FormUpdatePassUser?msg= mật khẩu cũ không đúng '));die;
+		if (!is_string($new) || strlen($new) < 12 || strlen($new) > 72 || str_contains($new, chr(0))
+			|| $new !== ($_POST['confirm'] ?? null)) {
+			failRequest(400, 'Mật khẩu mới phải từ 12 đến 72 ký tự và trùng với ô xác nhận.');
 		}
-		if ($newpassword != $confirm) {
-			header('location:'.getUrl('FormUpdatePassUser?msg= nhập lại pasword mới không khớp nhau '));die;
-		}
-		$password = md5($newpassword);
-		$model = new User();
-		$model->update(compact('id', 'password'));
-		header('location:'.getUrl('FormUpdatePassUser?msg= chúc mừng bạn password được đổi thành công'));
+		(new User())->update(['id' => $id, 'password' => password_hash($new, PASSWORD_DEFAULT)]);
+		session_regenerate_id(true);
+		header('Location: ' . getUrl('InfoUse'));
 	}
+
+
 }
 ?>

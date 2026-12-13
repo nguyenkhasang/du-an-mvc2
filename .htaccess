@@ -1,4 +1,6 @@
 RewriteEngine On
+RewriteRule ^(?:\.|(?:controllers|models|services)/|views/.*\.php$|.*\.sql$|send-mail\.php$|slug-generate\.php$) - [F,L,NC]
+RewriteRule ^public/uploads/(?![a-z0-9_.@-]+\.(?:jpe?g|png|gif|webp)$) - [F,L,NC]
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-l

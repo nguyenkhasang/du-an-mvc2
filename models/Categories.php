@@ -7,7 +7,7 @@ require_once'BaseModel.php';
 class cate extends BaseModel
 {
 	
-	public $tableName='categaries';
+	public $tableName='categories';
 }
 
 

@@ -50,19 +50,20 @@ if (isset($_SESSION['user'])) {
 ?>
 
   <form  method="post" action="<?php echo getUrl('orders')?>" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
     <div class="form-group">
 	<input type="hidden" class="form-control" id="carttext" placeholder="Nhập tên của bạn" name="carttext" required>
 	<label for="email">tên:</label>
-      <input type="text" class="form-control" id="name" value="<?php  $name=isset($user)== true ? $user['name'] : ""; echo $name;?>" placeholder="Nhập tên của bạn" name="name" required>
+      <input type="text" class="form-control" id="name" value="<?php  $name=isset($user)== true ? $user['name'] : ""; echo escapeHtml($name);?>" placeholder="Nhập tên của bạn" name="name" required>
     </div>
       <input type="hidden" class="form-control" id="id" value="<?php  $id=isset($user)== true ? $user['id'] : ""; echo $id;?>" placeholder="Nhập tên của bạn" name="iduser">
     <div class="form-group">
       <label for="pwd">số điện thoại</label>
-      <input type="number" class="form-control" value="<?php  $phone=isset($user)== true ? $user['phone'] : ""; echo $phone;?>"  placeholder="Nhập số phone" id="phone" name="phone" required minlength="10" >
+      <input type="number" class="form-control" value="<?php  $phone=isset($user)== true ? $user['phone'] : ""; echo escapeHtml($phone);?>"  placeholder="Nhập số phone" id="phone" name="phone" required minlength="10" >
     </div>
     <div class="form-group">
       <label for="pwd">địa chỉ nhận hàng</label>
-      <input type="text" class="form-control" value="<?php  $address=isset($user)== true ? $user['address'] : ""; echo $address;?>"  placeholder="Nhập địa chỉ" id="address" name="address" required>
+      <input type="text" class="form-control" value="<?php  $address=isset($user)== true ? $user['address'] : ""; echo escapeHtml($address);?>"  placeholder="Nhập địa chỉ" id="address" name="address" required>
     </div>
     <button  class="btn btn-primary">mua hàng</button>
 	<p id="demo" style="color: red;"></p>
@@ -79,6 +80,6 @@ if (isset($_SESSION['user'])) {
     </div>
   </div>
 	<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-	<script src="http://code.jquery.com/jquery-1.12.0.min.js"></script>
+	<script src="https://code.jquery.com/jquery-1.12.0.min.js"></script>
 	<script src="views/massagebaby/js/cookie.js"></script>
 	<script src="views/massagebaby/js/giohang.js" defer></script>

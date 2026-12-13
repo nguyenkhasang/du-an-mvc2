@@ -34,8 +34,7 @@
                         <td>
                           <a class="btn btn-primary" href="<?php echo getUrl('formupdatecate?id='.$cate->id) ?> ">update
                           </a><hr>
-                          <a class="btn btn-danger" href="<?php echo getUrl('delete-cate?id='.$cate->id)?>" style="float: left;">delete
-                          </a>
+                          <?php echo actionForm('delete-cate', $cate->id, 'Xóa', 'btn btn-danger'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>

@@ -10,7 +10,7 @@ class CategoriesController
  if ($user['role'] != 1 && $user['role'] != 2) {
 		echo '<h1>BẠN KHÔNG ĐƯỢC CẤP PHÉP TRUY CẬP VÀO TRANG NÀY</h1>';die;
 	 }
-		$id= $_GET['id'];
+		$id= $_POST['id'];
 		$post = Post::where(['cate_id', '=', $id])->first();
 		for ($i=0; $i < count($post) ; $i++) { 
 			$post[$i]->deletes();

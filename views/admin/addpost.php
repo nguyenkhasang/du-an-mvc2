@@ -15,6 +15,7 @@
 <body>
 	<div class="container">
 <form action="<?php echo getUrl('addpost')?>" method="post" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
 	<?php $user=($_SESSION['user']);?>
  				<div>
 			        <label>Tác giả</label> 

@@ -10,7 +10,7 @@ class PostController
  if ($user['role'] != 1 && $user['role'] != 2) {
 		echo '<h1>BẠN KHÔNG ĐƯỢC CẤP PHÉP TRUY CẬP VÀO TRANG NÀY</h1>';die;
 	 }
-		$id= $_GET['id'];
+		$id= $_POST['id'];
 		$post = post::find($id);
 		$post->deletes();
 		header('location:'.getUrl('Dashboard'));
@@ -34,15 +34,7 @@ class PostController
 		$content=$_POST['content'];
 		$ingredient=$_POST['ingredient'];
 		$instruction=$_POST['instruction'];
-		$image=$_FILES['image'];
-		if($image['size'] > 0){
-			$ext = pathinfo($image['name'], PATHINFO_EXTENSION);
-			$fileName = $author. '-' . uniqid() . '.' . $ext;
-			move_uploaded_file($image['tmp_name'], 'public/uploads/'.$fileName);
-			$image = 'public/uploads/'.$fileName;
-		}else{
-			$image = "not image";
-		}
+		$image = saveUploadedImage($_FILES['image'] ?? null) ?? '';
 		
 		$model = new Post();
 		 
@@ -74,15 +66,11 @@ class PostController
 		$content=$_POST['content'];
 		$ingredient=$_POST['ingredient'];
 		$instruction=$_POST['instruction'];
-		$image=$_FILES['image'];
-		if($image['size'] > 0){
-			$ext = pathinfo($image['name'], PATHINFO_EXTENSION);
-			$fileName = $author. '-' . uniqid() . '.' . $ext;
-			move_uploaded_file($image['tmp_name'], 'public/uploads/'.$fileName);
-			$image = 'public/uploads/'.$fileName;
-		}else{
-			$image = $_POST['imagecu'];
+		$old = Post::find($id);
+		if (!$old) {
+			failRequest(404, 'Không tìm thấy sản phẩm.');
 		}
+		$image = saveUploadedImage($_FILES['image'] ?? null) ?? $old->image;
 		$model = new Post();
 		$model->update(compact('id','products_name', 'cate_id', 'price', 'price_sale', 'image', 'author', 'content', 'ingredient', 'instruction'));
 		

@@ -13,6 +13,7 @@
 <body>
 	<?php $user=($_SESSION['user']);$post=$post[0]; ?>
 <form style="width: 80%;margin: auto;" action="<?php echo getUrl('updatepost')?>" method="post" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
  				<div>
 			        <label>Tác giả</label> 
 			        <select name="author" class="form-control">

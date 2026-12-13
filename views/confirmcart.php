@@ -38,17 +38,17 @@
 <tbody></tbody>
                 </table>
     <div class="form-group">
-	<label for="email">tên:<?php echo $name ?></label>
-      <input type="hidden" class="form-control" id="name" value="<?php echo $name ?>" placeholder="Nhập tên của bạn" name="name" required>
+	<label for="email">tên:<?php echo escapeHtml($name) ?></label>
+      <input type="hidden" class="form-control" id="name" value="<?php echo escapeHtml($name) ?>" placeholder="Nhập tên của bạn" name="name" required>
     </div>
       <input type="hidden" class="form-control" id="id" value="<?php  $id=isset($user)== true ? $user['id'] : ""; echo $id;?>" placeholder="Nhập tên của bạn" name="iduser">
     <div class="form-group">
-      <label for="pwd">số điện thoại:<?php echo $phone ?></label>
-      <input type="hidden" class="form-control" value="<?php echo $phone ?>"  placeholder="Nhập số phone" id="phone" name="phone" required minlength="10">
+      <label for="pwd">số điện thoại:<?php echo escapeHtml($phone) ?></label>
+      <input type="hidden" class="form-control" value="<?php echo escapeHtml($phone) ?>"  placeholder="Nhập số phone" id="phone" name="phone" required minlength="10">
     </div>
     <div class="form-group">
-      <label for="pwd">địa chỉ nhận hàng:<?php echo $address ?></label>
-      <input type="hidden" class="form-control" value="<?php echo $address ?>"  placeholder="Nhập địa chỉ" id="address" name="address" required>
+      <label for="pwd">địa chỉ nhận hàng:<?php echo escapeHtml($address) ?></label>
+      <input type="hidden" class="form-control" value="<?php echo escapeHtml($address) ?>"  placeholder="Nhập địa chỉ" id="address" name="address" required>
     </div>
 	<div class="form-group">
       <p>đơn vị vận chuyển:</p>
@@ -164,67 +164,21 @@ function drawCheckout(){
 	 localStorage.setItem("cart", jsoncart);
 			$('tbody').append(ckUnit);
 		};
-		function ajax(){
-			var name = document.getElementById("name").value;
-			var id = document.getElementById("id").value;
-			var phone = document.getElementById("phone").value;
-			var address = document.getElementById("address").value;
-			var transport = document.getElementById("transport").value;
-			var carttable = "";
-			var totalMoney = 0;
-			var	carttext="";
-			for (var i = 0; i < cart.length; i++) {
-				totalMoney += cart[i].price * cart[i].quantity;
-				carttable += `
-					<tr>
-						<td>${cart[i].id}</td>
-						<td>${cart[i].productName}</td>
-						<td>
-							<img style="width: 100px; height: auto;" src="${cart[i].imageUrl}" alt="">
-						</td>
-            <td>
-							<b>$<span class="unit-price">${cart[i].price}</span></b>
-						</td>
-            <td>
-							${cart[i].quantity}
-						</td>
-						<td>
-							<b>$<span class="unit-price">$${cart[i].price * cart[i].quantity}</span></b>
-						</td>
-					</tr>			
-				`;
-				carttext +=`SP:${i} id sản phẩm: ${cart[i].id}, tên sản phẩm:${cart[i].productName}, đơn giá sản phẩm: $${cart[i].price}, số lương:${cart[i].quantity}, thành tiền:$${cart[i].price * cart[i].quantity}~~~~~~~~~
-			`;
-			}
-			carttable += `
-				<tr>
-					<td colspan="5">Total Price</td>
-					<td><b>$${totalMoney}</b></td>
-				</tr>
-			`;
-			carttext +=` tổng đơn hàng:$${totalMoney}`;
-
-
-		$.post("cart",
-		{
-			name: name,
-			id: id,
-			phone: phone,
-			address: address,
-			carttable: carttable,
-			transport: transport,
-			carttext: carttext
-  },
-  function(data){
-	cart=[];
-	var jsoncart= JSON.stringify(cart);
-	 localStorage.setItem("cart", jsoncart);
-	 ledcart = '('+cart.length+' SP)';
-      document.getElementById("ledcart").innerHTML = ledcart;
-	  $(".transport").empty();
-	  $(".transport").append(data);
-  });
-};
+		function ajax() {
+			const items = cart.map(item => ({ id: item.id, quantity: item.quantity }));
+			$.post('cart', {
+				csrf_token: <?php echo json_encode(csrfToken()); ?>,
+				items: JSON.stringify(items),
+				transport: document.getElementById('transport').value
+			}).done(function (data) {
+				cart = [];
+				localStorage.removeItem('cart');
+				$('#ledcart').text('(0 SP)');
+				$('.transport').html(data);
+			}).fail(function () {
+				$('#demo').text('Không thể gửi đơn hàng. Hãy kiểm tra giỏ hàng và thử lại.');
+			});
+		}
 		</script>
 </body>
 </html>

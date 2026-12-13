@@ -13,10 +13,11 @@
 
 <div class="container">
 	<form action="<?php echo getUrl('UpdatePass')?>" method="post" enctype="multipart/form-data" style="width:50%;margin: auto;">
+    <?php echo csrfField(); ?>
 			<h2><b>Đổi Password</b></h2>
 			<hr>
 			<div>
-		<p style="color: red; margin-bottom: 10px;"><?php $msg= isset($_GET['msg'])== true ? $_GET['msg'] : ""; echo $msg;?></p>
+		<p style="color: red; margin-bottom: 10px;"><?php $msg= isset($_GET['msg'])== true ? $_GET['msg'] : ""; echo escapeHtml($msg);?></p>
 		 	</div>
 			<br>
 			<div>

@@ -138,8 +138,7 @@
                         <td>
                           <a class="btn btn-primary" href="<?php echo getUrl('updateformpost?id='.$post->id) ?> ">update
                           </a><hr>
-                          <a class="btn btn-danger" onclick="return confirm('bạn chắc chắn muốn xóa Sản Phẩm này?');" href="<?php echo getUrl('delete-post?id='.$post->id)?>" style="float: left;">delete
-                          </a>
+                          <?php echo actionForm('delete-post', $post->id, 'Xóa', 'btn btn-danger'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>
@@ -168,8 +167,7 @@
                         <td>
                           <a class="btn btn-primary" href="<?php echo getUrl('formupdatecate?id='.$cate->id) ?> ">update
                           </a><hr>
-                          <a class="btn btn-danger" onclick="return confirm('khi xóa categories tất cả sản phẩm bên trong cũng sẽ bi xóa, bạn chắc chắn muốn xóa?');" href="<?php echo getUrl('delete-cate?id='.$cate->id)?>" style="float: left;">delete
-                          </a>
+                          <?php echo actionForm('delete-cate', $cate->id, 'Xóa', 'btn btn-danger'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>
@@ -192,9 +190,9 @@
                     <?php foreach ($member as $member): ?>
                       <tr>
                         <td><?php echo $member->id ?></td>       
-                        <td><?php echo $member->email ?></td>
-                        <td><img src="<?php echo $member->avatar ?>" alt=""></td>
-                        <td><?php echo $member->name ?></td>
+                        <td><?php echo escapeHtml($member->email) ?></td>
+                        <td><img src="<?php echo escapeHtml($member->avatar) ?>" alt=""></td>
+                        <td><?php echo escapeHtml($member->name) ?></td>
                         <td><?php
                         if ($member->role == 0) {
                           echo 'thành viên';
@@ -206,17 +204,14 @@
                         echo 'admin';
                       }
                          ?></td>
-                        <td><?php echo $member->phone ?></td>
-                        <td><?php echo $member->address ?></td>
+                        <td><?php echo escapeHtml($member->phone) ?></td>
+                        <td><?php echo escapeHtml($member->address) ?></td>
                         <td>
-                          <a class="btn btn-primary" href="<?php echo getUrl('UpRoleMember?id='.$member->id) ?> ">Up Role
-                          </a><hr>
+                          <?php echo actionForm('UpRoleMember', $member->id, 'Up Role', 'btn btn-primary'); ?><hr>
                            <?php if ($member->role != 0) {
-                             echo '<a class="btn btn-secondary" href="'.getUrl('DowRoleMember?id='.$member->id).'">Dow Role
-                             </a><hr>';
+                             echo actionForm('DowRoleMember', $member->id, 'Dow Role', 'btn btn-secondary');
                            }?>
-                          <a class="btn btn-danger" href="<?php echo getUrl('delete-member?id='.$member->id)?>" style="float: left;">delete
-                          </a>
+                          <?php echo actionForm('delete-member', $member->id, 'Xóa', 'btn btn-danger'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>
@@ -246,9 +241,9 @@
                         <td><?php  if ($cart->iduser=="") {
                           echo 'khách chưa ĐK';
                         }else{echo $cart->iduser;} ?></td>
-                        <td><?php echo $cart->name ?></td>
-                        <td><?php echo $cart->phone ?></td>
-                        <td><?php echo $cart->address ?></td>
+                        <td><?php echo escapeHtml($cart->name) ?></td>
+                        <td><?php echo escapeHtml($cart->phone) ?></td>
+                        <td><?php echo escapeHtml($cart->address) ?></td>
                         <td><button class=" btn btn-info" data-toggle="modal" data-target="#a<?php echo $cart->id ?>">xem chi tiết</button>
                         <div class="container">
   <!-- Button to Open the Modal -->
@@ -281,14 +276,14 @@
                     </tr>
 </thead>
 <tbody>
-<?php echo $cart->carttable ?>
+<tr><td colspan="6"><pre><?php echo escapeHtml($cart->carttext); ?></pre></td></tr>
 </tbody>
                 </table>
-                <h3>tên: <b style="color: red;"><?php echo $cart->name ?></b> </h3>
-                <h3>phone: <b style="color: red;"><?php echo $cart->phone ?></b></h3>
-                <h3>địa chỉ: <b style="color: red;"><?php echo $cart->address ?></b></h3>
-                <h3>thới gian đặt: <b style="color: red;"><?php echo $cart->date ?></b></h3>
-                <h3>đơn vị vận chuyển: <b style="color: red;"><?php echo $cart->transport ?></b></h3>
+                <h3>tên: <b style="color: red;"><?php echo escapeHtml($cart->name) ?></b> </h3>
+                <h3>phone: <b style="color: red;"><?php echo escapeHtml($cart->phone) ?></b></h3>
+                <h3>địa chỉ: <b style="color: red;"><?php echo escapeHtml($cart->address) ?></b></h3>
+                <h3>thới gian đặt: <b style="color: red;"><?php echo escapeHtml($cart->date) ?></b></h3>
+                <h3>đơn vị vận chuyển: <b style="color: red;"><?php echo escapeHtml($cart->transport) ?></b></h3>
         </div>
         <!-- Modal footer -->
         <div class="modal-footer">
@@ -299,10 +294,9 @@
   </div>
                       </div>
                       </td>
-                        <td><?php echo $cart->date ?></td>
+                        <td><?php echo escapeHtml($cart->date) ?></td>
                         <td>
-                          <a class="btn btn-primary" onclick="return confirm('dơn hàng đã được sử lý?');" href="<?php echo getUrl('controlcart?id='.$cart->id) ?> ">đã sử lý
-                          </a>
+                          <?php echo actionForm('controlcart', $cart->id, 'Đã xử lý', 'btn btn-primary'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>
@@ -329,9 +323,9 @@
                         <td><?php  if ($cart->iduser=="") {
                           echo 'khách chưa ĐK';
                         }else{echo $cart->iduser;} ?></td>
-                        <td><?php echo $cart->name ?></td>
-                        <td><?php echo $cart->phone ?></td>
-                        <td><?php echo $cart->address ?></td>
+                        <td><?php echo escapeHtml($cart->name) ?></td>
+                        <td><?php echo escapeHtml($cart->phone) ?></td>
+                        <td><?php echo escapeHtml($cart->address) ?></td>
                         <td><button class=" btn btn-info" data-toggle="modal" data-target="#a<?php echo $cart->id ?>">xem chi tiết</button>
                         <div class="container">
   <!-- Button to Open the Modal -->
@@ -363,14 +357,14 @@
                     </tr>
 </thead>
 <tbody>
-<?php echo $cart->carttable ?>
+<tr><td colspan="6"><pre><?php echo escapeHtml($cart->carttext); ?></pre></td></tr>
 </tbody>
                 </table>
-                <h3>tên: <b style="color: red;"><?php echo $cart->name ?></b> </h3>
-                <h3>phone: <b style="color: red;"><?php echo $cart->phone ?></b></h3>
-                <h3>địa chỉ: <b style="color: red;"><?php echo $cart->address ?></b></h3>
-                <h3>thới gian đặt: <b style="color: red;"><?php echo $cart->date ?></b></h3>
-                <h3>đơn vị vận chuyển: <b style="color: red;"><?php echo $cart->transport ?></b></h3>
+                <h3>tên: <b style="color: red;"><?php echo escapeHtml($cart->name) ?></b> </h3>
+                <h3>phone: <b style="color: red;"><?php echo escapeHtml($cart->phone) ?></b></h3>
+                <h3>địa chỉ: <b style="color: red;"><?php echo escapeHtml($cart->address) ?></b></h3>
+                <h3>thới gian đặt: <b style="color: red;"><?php echo escapeHtml($cart->date) ?></b></h3>
+                <h3>đơn vị vận chuyển: <b style="color: red;"><?php echo escapeHtml($cart->transport) ?></b></h3>
         </div>
         <!-- Modal footer -->
         <div class="modal-footer">
@@ -381,12 +375,10 @@
   </div>
                       </div>
                       </td>
-                        <td><?php echo $cart->date ?></td>
+                        <td><?php echo escapeHtml($cart->date) ?></td>
                         <td>
                           
-                          <a class="btn btn-danger" onclick="return confirm('xóa đơn hàng?');" href="
-                          <?php echo getUrl('delete-cart?id='.$cart->id)?>&tab=4" style="float: left;">delete
-                          </a>
+                          <?php echo actionForm('delete-cart', $cart->id, 'Xóa', 'btn btn-danger'); ?>
                         </td>
                       </tr>
                     <?php endforeach ?>

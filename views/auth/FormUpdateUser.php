@@ -14,8 +14,9 @@
 	<div class="container">
 	<?php foreach ($InfoUser as $member):?>
 <form action="<?php echo getUrl('UpdateUser')?>" method="post" enctype="multipart/form-data" style="width:50%;margin: auto;" >
+    <?php echo csrfField(); ?>
 <div class="form-group">
- 					<h3>gmail: <?php echo $member->email?></h3>
+ 					<h3>gmail: <?php echo escapeHtml($member->email)?></h3>
  					<h4>vị trí: <?php
                         if ($member->role == 0) {
                           echo 'thành viên';
@@ -31,22 +32,22 @@
  				</div>
  				<div class="form-group">
  					<label>tên </label>
- 					<input type="text" name="name" value="<?php echo $member->name?>" class="form-control">
+ 					<input type="text" name="name" value="<?php echo escapeHtml($member->name)?>" class="form-control">
  				</div>
  				<div class="form-group">
  					<label>Ảnh</label>
-					 <img src="<?php echo $member->avatar ?>" class="img-thumbnail" alt="avatar" width="304" height="236">
+					 <img src="<?php echo escapeHtml($member->avatar) ?>" class="img-thumbnail" alt="avatar" width="304" height="236">
  					<input type="file" name="avatar" class="form-control">
- 					<input type="hidden" name="avatarcu" value="<?php echo $member->avatar ?>" class="form-control">
+ 					<input type="hidden" name="avatarcu" value="<?php echo escapeHtml($member->avatar) ?>" class="form-control">
 
  				</div>
 				 <div class="form-group">
  					<label>số điện thoại</label>
- 					<input type="text" name="phone" value="<?php echo $member->phone ?>" placeholder="phone" class="form-control">
+ 					<input type="text" name="phone" value="<?php echo escapeHtml($member->phone) ?>" placeholder="phone" class="form-control">
  				</div>
  				<div class="form-group">
  					<label>Địa chỉ</label>
- 					<input type="text" name="address" value="<?php echo $member->address ?>" placeholder="địa chỉ" class="form-control">
+ 					<input type="text" name="address" value="<?php echo escapeHtml($member->address) ?>" placeholder="địa chỉ" class="form-control">
  				</div>
 			    <br>
  				<div class="text-center">

@@ -1,10 +1,24 @@
 <?php 
+#[AllowDynamicProperties]
 class BaseModel
 {
 	function __construct()
 	{
-	$this->conn = new PDO('mysql:host=127.0.0.1;dbname=mvc;charset=utf8', 'root', '');
-	 //$this->conn = new PDO('mysql:host=fdb27.runhosting.com;dbname=3749395_mvc;charset=utf8', '3749395_mvc', ':})r^j5Z01q)Q^aS');
+		$configPath = __DIR__ . '/../services/database.local.php';
+		$config = is_file($configPath) ? require $configPath : [];
+		$host = getenv('MVC_DB_HOST') ?: ($config['host'] ?? '127.0.0.1');
+		$port = getenv('MVC_DB_PORT') ?: ($config['port'] ?? '3306');
+		$database = getenv('MVC_DB_NAME') ?: ($config['database'] ?? 'mvc');
+		$username = getenv('MVC_DB_USER') ?: ($config['user'] ?? '');
+		$password = getenv('MVC_DB_PASSWORD');
+		if ($username === '') {
+			throw new RuntimeException('Chưa cấu hình kết nối cơ sở dữ liệu.');
+		}
+		$dsn = 'mysql:host=' . $host . ';port=' . $port . ';dbname=' . $database . ';charset=utf8mb4';
+		$this->conn = new PDO($dsn, $username, $password === false ? ($config['password'] ?? '') : $password, [
+			PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+			PDO::ATTR_EMULATE_PREPARES => false,
+		]);
 	}
 	public static function all()
 	{
@@ -27,13 +41,13 @@ class BaseModel
 	public static function Where($arr)
 	{
 		$model=new static();
-		$model->queryBuilder="select * from $model->tableName where $arr[0] $arr[1] '$arr[2]'";
+		$model->queryBuilder="select * from $model->tableName where $arr[0] $arr[1] " . $model->conn->quote($arr[2]);
 		return $model;
 	}
 	public static function Wherelimit($arr)
 	{
 		$model=new static();
-		$model->queryBuilder="select * from $model->tableName where $arr[0] $arr[1] '$arr[2]' $arr[3]";
+		$model->queryBuilder="select * from $model->tableName where $arr[0] $arr[1] " . $model->conn->quote($arr[2]) . " $arr[3]";
 		return $model;
 	}
 	public function first(){
@@ -70,9 +84,9 @@ class BaseModel
 	static function find($id)
 	{
 		$model = new static();
-		$model->queryBuilder = "select * from $model->tableName where id = $id";
+		$model->queryBuilder = "select * from $model->tableName where id = :id";
 		$stmt = $model->conn->prepare($model->queryBuilder);
-		$stmt->execute();
+		$stmt->execute(['id' => $id]);
 		$rs = $stmt->fetchAll(PDO::FETCH_CLASS, get_class($model));
 		if(count($rs) > 0){
 			return $rs[0];
@@ -84,7 +98,7 @@ class BaseModel
 	{
 		 $cate_id= $this->cate_id;
 		 $model = new static();
-		$model->queryBuilder = "select * from categaries where id = $cate_id";
+		$model->queryBuilder = "select * from categories where id = $cate_id";
 		$stmt = $model->conn->prepare($model->queryBuilder);
 		$stmt->execute();
 		$rss = $stmt->fetchAll(PDO::FETCH_CLASS, get_class());
@@ -93,31 +107,23 @@ class BaseModel
 	}
 	public function deletes()
 	{
-		 $model = new static();
-
-		$sql="delete from $this->tableName where id = $this->id";
-		$stmt= $this->conn->prepare($sql);
-		$stmt->execute();
-		return true;
+		$stmt = $this->conn->prepare("delete from $this->tableName where id = :id");
+		return $stmt->execute(['id' => $this->id]);
 	}
 	public function update($arr)
 	{
 		$this->queryBuilder = "update $this->tableName set ";
 		
 		foreach ($arr as $key => $value) {
-			$this->queryBuilder .= " $key = :$key,";
+			if ($key !== 'id') {
+				$this->queryBuilder .= " $key = :$key,";
+			}
 		}
 
 		$this->queryBuilder = rtrim($this->queryBuilder, ',');
 		$this->queryBuilder .= " where id = :id";
 
-		$stmt = $this->conn
-					->prepare($this->queryBuilder);
-		foreach ($arr as $key => &$value) {
-			$stmt->bindParam(":$key", $value);
-		}
-		$stmt->bindParam(":$id", $this->id);
-		$stmt->execute();
+		return $this->conn->prepare($this->queryBuilder)->execute($arr);
 	}
 	public static function CountColTab($arr)
 	{

@@ -82,7 +82,7 @@
 													<a dt-value="5" href="#5"></a>
 												</div>
 											</div>
-											<p>mã sản phẩm:<?php echo $post->id ?>, loại:<?php $a=$post->getcate();echo $a[0]->categaries_name ?>, </p>
+											<p>mã sản phẩm:<?php echo $post->id ?>, loại:<?php echo escapeHtml($post->getcate()->categaries_name ?? '') ?>, </p>
 											<p>
 											<?php echo $post->content ?>
 											</p>

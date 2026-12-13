@@ -1,0 +1,108 @@
+name: Deploy MassageBay to InfinityFree
+
+on:
+  push:
+    branches: [sang]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: massagebay-infinityfree-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/sang'
+    environment:
+      name: infinityfree-production
+      url: https://sangnk.gt.tc/
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out this revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Prepare deployment files
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$RUNNER_TEMP/massagebay-release"
+          mkdir -p "$release"
+
+          # The live database config and uploaded product images are managed on the host.
+          git ls-files -z -- .htaccess index.php services/bootstrap.php controllers models views |
+            while IFS= read -r -d '' file; do
+              case "$file" in
+                .htaccess|index.php|services/bootstrap.php|controllers/*.php|models/*.php|views/*.php)
+                  ;;
+                views/massagebaby/*)
+                  case "$file" in
+                    *.css|*.js|*.gif|*.jpg|*.jpeg|*.png|*.svg|*.webp|*.woff|*.woff2|*.ttf|*.TTF|*.otf) ;;
+                    *) continue ;;
+                  esac
+                  ;;
+                *) continue ;;
+              esac
+
+              if [[ ! -f "$file" || -L "$file" ]]; then
+                printf 'Unexpected deployment file: %s\n' "$file" >&2
+                exit 1
+              fi
+              case "$file" in
+                .htaccess) limit=10000 ;;
+                *.php|*.js|*.html) limit=1000000 ;;
+                *) limit=10000000 ;;
+              esac
+              if (( $(wc -c < "$file") > limit )); then
+                printf 'File exceeds the hosting limit: %s\n' "$file" >&2
+                exit 1
+              fi
+              cp --parents -- "$file" "$release"
+            done
+
+          test -s "$release/.htaccess"
+          test -s "$release/index.php"
+          test -s "$release/services/bootstrap.php"
+          grep -Fq 'services/database.local.php' "$release/models/BaseModel.php"
+          find "$release" -name '*.php' -type f -exec php -l {} +
+
+      - name: Install FTPS client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends lftp
+
+      - name: Upload application files over FTPS
+        shell: bash
+        env:
+          FTP_USER: ${{ secrets.INFINITYFREE_FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.INFINITYFREE_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$FTP_USER" =~ ^if0_[0-9]+$ || -z "$LFTP_PASSWORD" ]]; then
+            echo "::error::Set INFINITYFREE_FTP_USER and INFINITYFREE_FTP_PASSWORD in the infinityfree-production environment."
+            exit 1
+          fi
+
+          release="$RUNNER_TEMP/massagebay-release"
+          received="$RUNNER_TEMP/verified-index.php"
+          lftp --norc <<EOF
+          set cmd:fail-exit true
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate true
+          set net:timeout 30s
+          set net:max-retries 3
+          set xfer:use-temp-file true
+          set xfer:temp-file-name ".deploy-*"
+          open --user "$FTP_USER" --env-password ftp://ftpupload.net:21
+          cd /htdocs
+          mirror --reverse --transfer-all --overwrite --no-perms --no-empty-dirs --parallel=1 "$release" .
+          get -o "$received" index.php
+          bye
+          EOF
+          cmp "$release/index.php" "$received"

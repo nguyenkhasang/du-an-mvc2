@@ -14,6 +14,7 @@
 <body>
 <div class="container">
 <form action="<?php echo getUrl('updatecate')?>" method="post" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
 	<?php $cate=$cate[0]; ?>
 			<input type="hidden" value="<?=$cate->id?>" name="id">
 	<input type="" name="categories_name" value=" <?= $cate->categaries_name ?> ">

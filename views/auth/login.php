@@ -1,9 +1,14 @@
+<?php if (!empty($standaloneLogin)): ?>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Đăng nhập</title>
+<link rel="stylesheet" href="views/massagebaby/css/bootstrap.min.css">
+<body><main class="container"><a href="<?php echo escapeHtml(getUrl('/')); ?>">Về trang chủ</a>
+<?php endif; ?>
 <div class="container">
   <!-- Button to Open the Modal -->
  
 
   <!-- The Modal -->
-  <div class="modal fade" id="dangnhap">
+  <div class="<?php echo empty($standaloneLogin) ? 'modal fade' : 'position-static'; ?>" id="dangnhap">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
       
@@ -20,9 +25,10 @@
     padding-bottom: 2rem;
     display: block;" src="views/massagebaby/img/logo.png">
 		<div class="alert alert-warning">
-    <strong></strong> <?php $msg= isset($_GET['msg'])== true ? $_GET['msg'] : ""; echo $msg;?>
+    <strong></strong> <?php $msg= isset($_GET['msg'])== true ? $_GET['msg'] : ""; echo escapeHtml($msg);?>
   </div>
 		<form action="<?php echo getUrl('login')?>" method="post" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
     <div class="form-group">
       <label for="email">Email:</label>
       <input type="email" class="form-control" placeholder="Nhập email" name="email">
@@ -48,3 +54,4 @@
       </div>
     </div>
   </div>
+<?php if (!empty($standaloneLogin)): ?></main></body></html><?php endif; ?>

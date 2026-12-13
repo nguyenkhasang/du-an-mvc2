@@ -46,7 +46,7 @@ class HomeController
 							<a dt-value="5" href="#5"></a>
 						</div>
 					</div>
-					<p>id san pham:'.$post->id.', loại:'.$catepostpage[0]->categaries_name.'</p>
+					<p>id san pham:'.$post->id.', loại:'.($catepostpage[0]->categaries_name ?? '').'</p>
 					<p>
 											'. $post->content .'
 											</p>
@@ -75,7 +75,7 @@ class HomeController
 			<td>
 			  <img style="width: 200px; height: auto;" src="'.$post->image.'" >
 			</td>
-			<td>'.$catepostpage[0]->categaries_name.'</td>
+			<td>'.($catepostpage[0]->categaries_name ?? '').'</td>
 			<td>'.$post->author.'</td>    
 			<td> 
 			<button class=" btn btn-info" data-toggle="modal" data-target="#a'. $post->id .'">xem chi tiết</button>
@@ -116,8 +116,7 @@ class HomeController
 			<td>
 			  <a class="btn btn-primary" href="updateformpost?id='.$post->id.' ">update
 			  </a><hr>
-			  <a class="btn btn-danger" onclick="return confirm('.$text.');" href="delete-post?id='.$post->id.'" style="float: left;">delete
-			  </a>
+			  ' . actionForm('delete-post', $post->id, 'Xóa') . '
 			</td>
 		  </tr>';
 		}
@@ -156,20 +155,34 @@ class HomeController
 	}
 	function cart()
 	{
-		$iduser=$_POST['id'];
-		$name=$_POST['name'];
-		$phone=$_POST['phone'];
-		$address=$_POST['address'];
-		$carttable=$_POST['carttable'];
-		$carttext=$_POST['carttext'];
-		date_default_timezone_set("Asia/Ho_Chi_Minh");
-		$date = date('H:i:s - d/m/Y');
-		$transport=$_POST['transport'];
-		$model= new Cart();
-		$model->insert(compact('iduser','name', 'phone', 'address', 'carttable', 'carttext', 'date', 'transport'));
-		echo '<h1 style="color: #0cab4b;text-align: center;font-size: 2rem;">đặt hàng thành công !!</h1><h3> cảm ơn bạn <p style="color: red;">'.$name.'</p> đã đặt hàng. đơn hàng của bạn đã được đặt thàng công, nhân viên cửa hàng sẽ liên hệ sớm nhất theo số <p style="color: red;">'.$phone.'</p> bạn vui lòng nhấc máy để xác nhận đơn hàng </h3>
-		<a class="btn btn-success" href="/">home</a>
-		';
+		$items = is_string($_POST['items'] ?? null) ? json_decode($_POST['items'], true) : null;
+		$transport = $_POST['transport'] ?? null;
+		$order = $_SESSION['pending_order'] ?? null;
+		if (!$order || !is_array($items) || !$items || count($items) > 50
+			|| !in_array($transport, ['Viettel Post', 'Giao Hàng Tiết Kiệm', 'J&T Express', 'Express', 'Ninja Van'], true)) {
+			failRequest(400, 'Đơn hàng không hợp lệ.');
+		}
+		$rows = [];
+		$total = 0;
+		foreach ($items as $item) {
+			$id = is_array($item) ? filter_var($item['id'] ?? null, FILTER_VALIDATE_INT) : false;
+			$quantity = is_array($item) ? filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT) : false;
+			$product = $id > 0 ? Post::find($id) : null;
+			if (!$product || $quantity < 1 || $quantity > 999 || !is_numeric($product->price_sale)) {
+				failRequest(400, 'Sản phẩm hoặc số lượng không hợp lệ.');
+			}
+			$price = (float) $product->price_sale;
+			$total += $price * $quantity;
+			$rows[] = $product->products_name . ' × ' . $quantity . ' — $' . number_format($price * $quantity, 2);
+		}
+		$rows[] = 'Tổng đơn hàng: $' . number_format($total, 2);
+		$date = (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('H:i:s - d/m/Y');
+		(new Cart())->insert($order + [
+			'carttext' => implode(PHP_EOL, $rows), 'carttable' => '',
+			'date' => $date, 'transport' => $transport, 'control' => 0,
+		]);
+		unset($_SESSION['pending_order']);
+		echo '<h1>Đặt hàng thành công</h1><a href="' . escapeHtml(getUrl('/')) . '">Về trang chủ</a>';
 	}
 	function deletecart()
 	{
@@ -177,7 +190,7 @@ class HomeController
  if ($user['role'] != 1 && $user['role'] != 2) {
 		echo '<h1>BẠN KHÔNG ĐƯỢC CẤP PHÉP TRUY CẬP VÀO TRANG NÀY</h1>';die;
 	 }
-		$id= $_GET['id'];
+		$id= $_POST['id'];
 		$cart = Cart::find($id);
 		$cart->deletes();
 		header('location:'.getUrl('Dashboard?tab=4'));
@@ -188,7 +201,7 @@ class HomeController
  if ($user['role'] != 1 && $user['role'] != 2) {
 		echo '<h1>BẠN KHÔNG ĐƯỢC CẤP PHÉP TRUY CẬP VÀO TRANG NÀY</h1>';die;
 	 }
-		$id= $_GET['id'];
+		$id= $_POST['id'];
 		$control=1;
 		$model=new Cart();
 		$model->update(compact('id', 'control'));
@@ -196,10 +209,15 @@ class HomeController
 	}
 	function orders()
 	{
-		$name=$_POST['name'];
-		$iduser=$_POST['iduser'];
-		$address=$_POST['address'];
-		$phone=$_POST['phone'];
+		$name = trim(is_string($_POST['name'] ?? null) ? $_POST['name'] : '');
+		$phone = trim(is_string($_POST['phone'] ?? null) ? $_POST['phone'] : '');
+		$address = trim(is_string($_POST['address'] ?? null) ? $_POST['address'] : '');
+		if ($name === '' || strlen($name) > 255 || !preg_match('/^\+?[0-9]{8,15}$/D', $phone)
+			|| $address === '' || strlen($address) > 150) {
+			failRequest(400, 'Hãy nhập tên, số điện thoại và địa chỉ hợp lệ.');
+		}
+		$iduser = (string) ($_SESSION['user']['id'] ?? '');
+		$_SESSION['pending_order'] = compact('name', 'iduser', 'phone', 'address');
 		include_once ('views/confirmcart.php');
 	}
 

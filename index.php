@@ -1,37 +1,65 @@
-<?php 
+<?php
 
+require_once __DIR__ . '/services/bootstrap.php';
+
+$secure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+ini_set('session.use_strict_mode', '1');
+session_set_cookie_params(['secure' => $secure, 'httponly' => true, 'samesite' => 'Lax']);
 session_start();
 
-?>
-<?php 
- $url = isset($_GET['url']) == true ? $_GET['url'] : "/";
+$url = $_GET['url'] ?? '/';
+if (!is_string($url)) {
+    failRequest(400, 'Đường dẫn không hợp lệ.');
+}
 
- // function dd($var){
- // 	echo "<pre>";
- // 	var_dump($var);print_r();
- // 	die;
- // }
-// lấy ra url gốc của project
- function getUrl($path = ""){
- 	$currentUrlpath = $GLOBALS['url'];
- 	$absoluteUrl = strtok("http://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]",'?');
- 	if($currentUrlpath != "/"){
- 		$absoluteUrl = str_replace("$currentUrlpath", "", $absoluteUrl);
- 	}
- 	return $path == "/" ? $absoluteUrl : $absoluteUrl.$path;
- }
+require_once __DIR__ . '/controllers/HomeController.php';
+require_once __DIR__ . '/controllers/PostController.php';
+require_once __DIR__ . '/controllers/CategoriesController.php';
+require_once __DIR__ . '/controllers/UserController.php';
 
+$adminRoutes = ['Dashboard', 'delete-post', 'delete-cate', 'addformpost', 'addpost',
+    'updateformpost', 'updatepost', 'formupdatecate', 'updatecate', 'formaddcate', 'addcate',
+    'UpRoleMember', 'DowRoleMember', 'delete-member', 'delete-cart', 'controlcart', 'pagepost'];
+$profileRoutes = ['InfoUse', 'FormUpdateUser', 'UpdateUser', 'FormUpdatePassUser', 'UpdatePass'];
+if (in_array($url, $adminRoutes, true) || in_array($url, $profileRoutes, true)) {
+    if (!isset($_SESSION['user']['id'])) {
+        header('Location: ' . getUrl('form-login'));
+        exit;
+    }
+    $account = User::find((int) $_SESSION['user']['id']);
+    if (!$account) {
+        unset($_SESSION['user']);
+        header('Location: ' . getUrl('form-login'));
+        exit;
+    }
+    $_SESSION['user']['role'] = (int) $account->role;
+    if (in_array($url, $adminRoutes, true) && !in_array((int) $account->role, [1, 2], true)) {
+        failRequest(403, 'Bạn không có quyền quản trị.');
+    }
+}
 
- ?><?php 
+$writeRoutes = ['login', 'register', 'logout', 'UpdateUser', 'UpdatePass', 'delete-post',
+    'delete-cate', 'addpost', 'updatepost', 'updatecate', 'addcate', 'UpRoleMember',
+    'DowRoleMember', 'delete-member', 'delete-cart', 'controlcart', 'cart', 'orders'];
+if (in_array($url, $writeRoutes, true)) {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        header('Allow: POST');
+        failRequest(405, 'Phương thức yêu cầu không hợp lệ.');
+    }
+    $token = $_POST['csrf_token'] ?? null;
+    if (!is_string($token) || !hash_equals(csrfToken(), $token)) {
+        failRequest(403, 'Phiên đã hết hạn. Hãy tải lại trang.');
+    }
+}
 
- 	require_once 'controllers/HomeController.php';
- 	require_once 'controllers/PostController.php';
- 	require_once 'controllers/CategoriesController.php';
- 	require_once 'controllers/UserController.php';
+$idWrites = ['delete-post', 'delete-cate', 'updatepost', 'updatecate', 'UpRoleMember',
+    'DowRoleMember', 'delete-member', 'delete-cart', 'controlcart'];
+if (in_array($url, $idWrites, true)
+    && !filter_var($_POST['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+    failRequest(400, 'Mã đối tượng không hợp lệ.');
+}
 
-
-
- 	switch ($url) {
+switch ($url) {
  		case '/':
  		$ctl = new HomeController();
  		$ctl->showWeb();
@@ -171,10 +199,8 @@ session_start();
 	case 'user-detail': // hien thi chi tiet thong tin 1 user 
 						// dua vao id tren url
 	break;
-	
 	default:
-	echo "<h1>Khong tim thay! ^(^-^)^ !</h1>";
+	http_response_code(404);
+	echo "Không tìm thấy trang.";
 	break;
 }
-
-?>

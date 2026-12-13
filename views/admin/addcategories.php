@@ -14,6 +14,7 @@
 <body>
 <div class="container">
 <form action="<?php echo getUrl('addcate')?>" method="post" enctype="multipart/form-data">
+    <?php echo csrfField(); ?>
 <div class="form-group">
  					<label>tên cate</label>
  					<input type="text" name="namecate" placeholder="tên cate" class="form-control">
