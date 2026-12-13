@@ -115,7 +115,7 @@ jobs:
           }
 
           if marker_output=$(ftps 2>&1 <<EOF
-          get -o "$previous_file" "$remote_revision"
+          get "$remote_revision" -o "$previous_file"
           EOF
           ); then
             previous=$(cat "$previous_file")
@@ -125,7 +125,7 @@ jobs:
             previous=b89736f5eb3c11a4041027320a74b9b8197a63be
             printf '%s\n' "$marker_output"
             ftps <<EOF
-          get -o "$initial_index" index.php
+          get index.php -o "$initial_index"
           EOF
             git show "$previous:index.php" > "$RUNNER_TEMP/initial-index.php"
             diff -q --strip-trailing-cr "$RUNNER_TEMP/initial-index.php" "$initial_index"
@@ -162,8 +162,8 @@ jobs:
           fi
 
           ftps <<EOF
-          get -o "$received_index" index.php
-          get -o "$received_rules" .htaccess
+          get index.php -o "$received_index"
+          get .htaccess -o "$received_rules"
           EOF
           diff -q --strip-trailing-cr "$release/index.php" "$received_index"
           diff -q --strip-trailing-cr "$release/.htaccess" "$received_rules"
