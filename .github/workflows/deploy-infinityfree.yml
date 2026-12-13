@@ -97,11 +97,13 @@ jobs:
           set ssl:verify-certificate true
           set net:timeout 30s
           set net:max-retries 3
-          set xfer:use-temp-file true
-          set xfer:temp-file-name ".deploy-*"
           open --user "$FTP_USER" --env-password ftp://ftpupload.net:21
           cd /htdocs
-          mirror --reverse --transfer-all --overwrite --no-perms --no-empty-dirs --parallel=1 "$release" .
+          set xfer:use-temp-file false
+          put "$release/.htaccess" -o .htaccess
+          set xfer:use-temp-file true
+          set xfer:temp-file-name "deploy-staging-*"
+          mirror --reverse --transfer-all --overwrite --no-perms --no-empty-dirs --parallel=1 --verbose=1 --exclude-glob .htaccess "$release" .
           get -o "$received" index.php
           bye
           EOF
